@@ -55,8 +55,20 @@ if [[ "${mode}" == "update-pr" ]] && git ls-remote --exit-code --heads origin "$
   exit 0
 fi
 
+# felddy tags the GitHub release before the image is pushed, and a failed
+# publish can leave the tag without an image for days. On a scheduled run, wait
+# for it instead of failing; a version asked for by hand, or any other registry
+# error, still fails.
+if ! raw="$(docker buildx imagetools inspect --raw "${IMAGE}:${image_tag}" 2>/tmp/inspect.err)"; then
+  if [ -z "${VERSION:-}" ] && grep -q "not found" /tmp/inspect.err; then
+    echo "::warning::${IMAGE}:${image_tag} is not on the registry yet; keeping ${current_tag} and retrying on the next run."
+    exit 0
+  fi
+  cat /tmp/inspect.err >&2
+  exit 1
+fi
+
 # Multi-arch index digest, and both Umbrel architectures must be present.
-raw="$(docker buildx imagetools inspect --raw "${IMAGE}:${image_tag}")"
 for platform in amd64 arm64; do
   if ! jq -e --arg a "${platform}" '[.manifests[]?.platform | select(.os == "linux" and .architecture == $a)] | length > 0' <<<"${raw}" >/dev/null; then
     echo "${IMAGE}:${image_tag} has no linux/${platform} image; not updating." >&2
