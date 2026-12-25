@@ -9,7 +9,7 @@ services:
       PROXY_AUTH_ADD: "false"
 
   server:
-    image: felddy/foundryvtt:14.371.0@sha256:e3bc0f6e4b23ab0c1fac4926441b85afd3834268ec62dc643435241891d44cb8
+    image: felddy/foundryvtt:14.371.2@sha256:c19fb7bfce309a4fc3dc7e652b6303df56eca85fb59f2245038804b20eedf9e6
     restart: on-failure
     # Foundry ties its license to the hostname, so keep it stable across container recreation.
     hostname: foundryvtt
